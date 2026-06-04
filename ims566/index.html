@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SMFixMobile Gadget Repair Tracking Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body class="d-flex align-items-center min-vh-100 py-5">
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <!-- Branding Header -->
+                <div class="text-center mb-4">
+                    <h1 class="navbar-brand fs-1 mb-2">
+                        <i class="fa-solid fa-screwdriver-wrench me-2"></i>SMFixMobile Portal
+                    </h1>
+                    <p class="text-secondary">Gadget Repairing Tracking & Analytics System</p>
+                </div>
+
+                <!-- Glassmorphic Login Card -->
+                <div class="glass-card p-4 p-md-5">
+                    <!-- Tabs for toggling Login / Register -->
+                    <ul class="nav nav-tabs nav-tabs-custom mb-4 justify-content-center" id="authTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active w-100" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-panel" type="button" role="tab" aria-selected="true">
+                                <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link w-100" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-panel" type="button" role="tab" aria-selected="false">
+                                <i class="fa-solid fa-user-plus me-1"></i> Register
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Display messages -->
+                    <div id="alert-box" class="alert d-none py-2 px-3 mb-4" role="alert"></div>
+
+                    <!-- Tab Contents -->
+                    <div class="tab-content" id="authTabsContent">
+                        <!-- SIGN IN PANEL -->
+                        <div class="tab-pane fade show active" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+                            <form id="loginForm" onsubmit="handleLogin(event)">
+                                <div class="mb-3">
+                                    <label for="loginEmail" class="form-label text-secondary fw-semibold small">Email Address</label>
+                                    <div class="search-wrapper">
+                                        <i class="fa-solid fa-envelope"></i>
+                                        <input type="email" class="form-control form-control-custom" id="loginEmail" placeholder="admin@smfixmobile.com" required>
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <label for="loginPassword" class="form-label text-secondary fw-semibold small">Password</label>
+                                    <div class="search-wrapper">
+                                        <i class="fa-solid fa-lock"></i>
+                                        <input type="password" class="form-control form-control-custom" id="loginPassword" placeholder="••••••••" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-grad-primary w-100 py-3 mb-2">
+                                    <i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Access Portal
+                                </button>
+                                <div class="text-center mt-3">
+                                    <span class="text-secondary small">Looking for your gadget status?</span><br>
+                                    <a href="smfixmobileportal.html" class="text-info text-decoration-none small fw-bold">
+                                        <i class="fa-solid fa-magnifying-glass me-1"></i>Track Customer Repair Status →
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- REGISTER PANEL -->
+                        <div class="tab-pane fade" id="register-panel" role="tabpanel" aria-labelledby="register-tab">
+                            <form id="registerForm" onsubmit="handleRegister(event)">
+                                <div class="mb-3">
+                                    <label for="regName" class="form-label text-secondary fw-semibold small">Full Name</label>
+                                    <div class="search-wrapper">
+                                        <i class="fa-solid fa-user"></i>
+                                        <input type="text" class="form-control form-control-custom" id="regName" placeholder="e.g. Liam Neeson" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="regEmail" class="form-label text-secondary fw-semibold small">Email Address</label>
+                                    <div class="search-wrapper">
+                                        <i class="fa-solid fa-envelope"></i>
+                                        <input type="email" class="form-control form-control-custom" id="regEmail" placeholder="liam@smfixmobile.com" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="regRole" class="form-label text-secondary fw-semibold small">User Role</label>
+                                    <select class="form-select form-select-custom" id="regRole" required>
+                                        <option value="Technician" selected>Technician</option>
+                                        <option value="Admin">Administrator</option>
+                                    </select>
+                                </div>
+                                <div class="mb-4">
+                                    <label for="regPassword" class="form-label text-secondary fw-semibold small">Password</label>
+                                    <div class="search-wrapper">
+                                        <i class="fa-solid fa-lock"></i>
+                                        <input type="password" class="form-control form-control-custom" id="regPassword" placeholder="••••••••" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-grad-accent w-100 py-3 mb-3">
+                                    <i class="fa-solid fa-user-plus me-2"></i>Create Account
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Credentials Help -->
+                    <div class="mt-4 pt-3 border-top border-white-10" style="border-top: 1px solid var(--border-color) !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-info">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span class="fw-semibold small">Simulated Credentials for Testing</span>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="p-2 rounded bg-dark" style="font-size: 0.75rem;">
+                                    <strong class="text-white">Admin Access:</strong><br>
+                                    <span class="text-secondary">admin@smfixmobile.com</span><br>
+                                    <span class="text-secondary">Syafiq123</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded bg-dark" style="font-size: 0.75rem;">
+                                    <strong class="text-white">Technician Access:</strong><br>
+                                    <span class="text-secondary">tech@smfixmobile.com</span><br>
+                                    <span class="text-secondary">tech123</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger mt-3 w-100 py-2" onclick="localStorage.clear(); location.reload();" style="font-size: 0.75rem; border: 1px dashed rgba(239, 68, 68, 0.4) !important; color: #f87171;">
+                            <i class="fa-solid fa-rotate me-1"></i> Reset Database & Clear Old Cache
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- App Logic -->
+    <script src="js/app.js"></script>
+    <script>
+        // Check if user is already logged in (redirect to dashboard)
+        checkAuth();
+
+        // Show alert banner utility
+        function showAlert(msg, type = "danger") {
+            const alertBox = document.getElementById("alert-box");
+            alertBox.className = `alert alert-${type} py-2 px-3 mb-4`;
+            alertBox.innerHTML = msg;
+            alertBox.classList.remove("d-none");
+            setTimeout(() => {
+                alertBox.classList.add("fade");
+                setTimeout(() => {
+                    alertBox.classList.add("d-none");
+                    alertBox.classList.remove("fade");
+                }, 150);
+            }, 5000);
+        }
+
+        // Login Submit Handler
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+            const password = document.getElementById("loginPassword").value;
+            
+            const users = db.get("users") || [];
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                db.set("currentUser", user);
+                showAlert("Access granted! Entering portal...", "success");
+                setTimeout(() => {
+                    window.location.href = "dashboard.html";
+                }, 800);
+            } else {
+                showAlert("Invalid email or password combination. Try standard credentials below.");
+            }
+        }
+
+        // Registration Submit Handler
+        function handleRegister(event) {
+            event.preventDefault();
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim().toLowerCase();
+            const role = document.getElementById("regRole").value;
+            const password = document.getElementById("regPassword").value;
+            
+            const users = db.get("users") || [];
+            
+            // Check if user already exists
+            if (users.some(u => u.email === email)) {
+                showAlert("An account with this email address already exists.");
+                return;
+            }
+            
+            // Add user and save
+            const newUser = { email, password, name, role };
+            users.push(newUser);
+            db.set("users", users);
+            
+            showAlert("Account registered successfully! You can now log in.", "success");
+            
+            // Log this action
+            logActivity(`New user account registered for ${name} (${role})`);
+            
+            // Switch back to Login Tab
+            const loginTabTrigger = document.getElementById('login-tab');
+            const tab = new bootstrap.Tab(loginTabTrigger);
+            tab.show();
+            
+            // Autofill login email
+            document.getElementById("loginEmail").value = email;
+            document.getElementById("loginPassword").value = "";
+        }
+    </script>
+</body>
+</html>

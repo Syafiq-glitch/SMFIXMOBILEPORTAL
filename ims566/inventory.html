@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spare Parts Inventory - SMFixMobile Gadget Repair Tracking Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- Navbar injected here by app.js -->
+
+    <!-- Core Application Wrapper -->
+    <div id="app-wrapper" class="container my-3">
+        <!-- Page Header -->
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-7">
+                <h2 class="fw-bold mb-1"><span class="text-secondary fw-normal">Inventory /</span> Spare Parts Stock</h2>
+                <p class="text-secondary mb-0">Track and manage inventory levels for device screens, batteries, and component assemblies.</p>
+            </div>
+            <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end">
+                <button class="btn btn-dark-custom" onclick="openBarcodeScanner()">
+                    <i class="fa-solid fa-barcode me-1 text-info"></i> Scan Barcode
+                </button>
+                <button id="btn-add-part" class="btn btn-grad-accent" data-bs-toggle="modal" data-bs-target="#newPartModal">
+                    <i class="fa-solid fa-plus me-1"></i> Register New Stock Item
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats and Stock Overview Widgets -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 rounded bg-primary bg-opacity-15 text-primary fs-4" style="width:50px; height:50px; display:flex; align-items:center; justify-content:center; border-radius:10px !important;">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <div class="text-secondary small fw-semibold">Catalog Types</div>
+                        <h4 class="fw-bold text-white mb-0" id="stat-total-categories">0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 rounded bg-warning bg-opacity-15 text-warning fs-4" style="width:50px; height:50px; display:flex; align-items:center; justify-content:center; border-radius:10px !important;">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <div class="text-secondary small fw-semibold">Low/Out of Stock</div>
+                        <h4 class="fw-bold text-white mb-0" id="stat-low-stock">0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 rounded bg-success bg-opacity-15 text-success fs-4" style="width:50px; height:50px; display:flex; align-items:center; justify-content:center; border-radius:10px !important;">
+                        <i class="fa-solid fa-warehouse"></i>
+                    </div>
+                    <div>
+                        <div class="text-secondary small fw-semibold">Total Stock Quantity</div>
+                        <h4 class="fw-bold text-white mb-0" id="stat-total-quantity">0</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filters Panel -->
+        <div class="glass-card p-4 mb-4">
+            <div class="row g-3 align-items-center">
+                <!-- Search Box -->
+                <div class="col-md-4">
+                    <div class="search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="partSearchInput" class="form-control form-control-custom" placeholder="Search spare parts catalog..." onkeyup="filterInventory()">
+                    </div>
+                </div>
+                <!-- Category Select Dropdown -->
+                <div class="col-md-4">
+                    <select class="form-select form-select-custom" id="categoryFilter" onchange="filterInventory()">
+                        <option value="All">All Categories</option>
+                        <option value="Screens">Screens</option>
+                        <option value="Batteries">Batteries</option>
+                        <option value="Connectors">Connectors</option>
+                        <option value="Buttons/Joysticks">Buttons/Joysticks</option>
+                        <option value="Housing/Glass">Housing/Glass</option>
+                        <option value="Consumables">Consumables</option>
+                    </select>
+                </div>
+                <!-- Stock Status Filter -->
+                <div class="col-md-4 text-md-end">
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="stockLevel" id="stockAll" checked onclick="setStockFilter('All')">
+                        <label class="btn btn-outline-secondary border-secondary-subtle text-light small py-2" for="stockAll">All</label>
+
+                        <input type="radio" class="btn-check" name="stockLevel" id="stockLow" onclick="setStockFilter('Low')">
+                        <label class="btn btn-outline-secondary border-secondary-subtle text-light small py-2" for="stockLow">Low/Out</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Data View Table -->
+        <div class="glass-card overflow-hidden mb-4">
+            <div class="table-responsive">
+                <table class="table table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Part ID</th>
+                            <th>Spare Part Name</th>
+                            <th>Category</th>
+                            <th>Cost Per Unit</th>
+                            <th>Quantity Stocked</th>
+                            <th>Stock Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-inventory-alert" class="text-center py-5 d-none">
+                <i class="fa-solid fa-boxes-packing fs-1 text-secondary mb-3"></i>
+                <h5 class="text-secondary fw-semibold">No spare parts matched search</h5>
+                <p class="text-muted small">Register a new catalog item or clear query variables.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: REGISTER NEW PART (ADMIN ONLY) -->
+    <div class="modal fade" id="newPartModal" tabindex="-1" aria-labelledby="newPartModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal">
+                <div class="modal-header glass-modal-header">
+                    <h5 class="modal-title fw-bold text-white" id="newPartModalLabel">
+                        <i class="fa-solid fa-box-open me-2 text-primary"></i>Register Catalog Item
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="newPartForm" onsubmit="createPart(event)">
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label for="partName" class="form-label text-secondary fw-semibold small">Part Name / Description</label>
+                            <input type="text" class="form-control form-control-custom" id="partName" placeholder="e.g. Samsung S23 OLED Replacement Screen" required>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label for="partCategory" class="form-label text-secondary fw-semibold small">Category</label>
+                                <select class="form-select form-select-custom" id="partCategory" required>
+                                    <option value="" disabled selected>Select category...</option>
+                                    <option value="Screens">Screens</option>
+                                    <option value="Batteries">Batteries</option>
+                                    <option value="Connectors">Connectors</option>
+                                    <option value="Buttons/Joysticks">Buttons/Joysticks</option>
+                                    <option value="Housing/Glass">Housing/Glass</option>
+                                    <option value="Consumables">Consumables</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label for="partCost" class="form-label text-secondary fw-semibold small">Unit Cost (RM)</label>
+                                <input type="number" step="0.01" class="form-control form-control-custom" id="partCost" placeholder="e.g. 85.00" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="partQty" class="form-label text-secondary fw-semibold small">Initial Quantity Stocked</label>
+                            <input type="number" class="form-control form-control-custom" id="partQty" min="0" placeholder="e.g. 10" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer glass-modal-footer">
+                        <button type="button" class="btn btn-dark-custom" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-grad-primary">Register Part</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: ADJUST STOCK / COST -->
+    <div class="modal fade" id="adjustStockModal" tabindex="-1" aria-labelledby="adjustStockModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal">
+                <div class="modal-header glass-modal-header">
+                    <h5 class="modal-title fw-bold text-white" id="adjustStockModalLabel">
+                        <i class="fa-solid fa-sliders me-2 text-warning"></i>Adjust Inventory Stock
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="adjustStockForm" onsubmit="saveStockAdjustment(event)">
+                    <input type="hidden" id="adjust-part-id">
+                    <div class="modal-body p-4">
+                        <div class="mb-4 text-center">
+                            <h5 class="text-info fw-bold mb-1" id="adjust-part-name">Loading part...</h5>
+                            <span class="text-secondary small" id="adjust-part-cat">Category: Loading</span>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label for="adjust-qty-input" class="form-label text-secondary fw-semibold small">Stock Quantity</label>
+                                <input type="number" class="form-control form-control-custom" id="adjust-qty-input" min="0" required>
+                            </div>
+                            <div class="col-6" id="adjust-cost-group">
+                                <label for="adjust-cost-input" class="form-label text-secondary fw-semibold small">Base Unit Cost (RM)</label>
+                                <input type="number" step="0.01" class="form-control form-control-custom" id="adjust-cost-input" required>
+                            </div>
+                        </div>
+                        <!-- Supplier Price Matrix / Historical Trend -->
+                        <div class="mb-4">
+                            <span class="text-secondary small uppercase fw-bold d-block mb-2"><i class="fa-solid fa-chart-line text-info me-1"></i> Supplier Price Comparison</span>
+                            <div class="table-responsive border border-white-5 rounded bg-dark bg-opacity-40 p-2" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                                <table class="table table-sm table-borderless text-light mb-0" style="font-size: 0.75rem;">
+                                    <thead>
+                                        <tr class="border-bottom border-white-5">
+                                            <th class="text-secondary">Supplier</th>
+                                            <th class="text-secondary text-end">Price / Unit</th>
+                                            <th class="text-secondary text-end">Est. Delivery</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="supplier-price-matrix-body">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <span class="text-muted" style="font-size: 0.65rem;">Historical Trend: Base cost fluctuated <span class="fw-semibold" id="price-history-percentage">0%</span> over the last 30 days.</span>
+                        </div>
+
+                        <div class="p-3 bg-dark bg-opacity-50 border border-white-5 rounded" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                            <div class="d-flex align-items-center gap-2 mb-2 text-warning">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span class="fw-semibold small">Rule Log</span>
+                            </div>
+                            <p class="text-muted mb-0 small">Adjusting inventory stock creates a tracked audit event in the system log. Technicians can adjust stock levels; price modifications are restricted to Administrators.</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer glass-modal-footer">
+                        <button type="button" class="btn btn-dark-custom" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-grad-accent">Save Adjustments</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- App Logic -->
+    <script src="js/app.js"></script>
+    <script>
+        // Check if user is logged in
+        checkAuth();
+
+        // Inject layout templates
+        injectLayout("inventory");
+
+        let currentStockFilter = "All"; // All or Low
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = getCurrentUser();
+
+            // Role-Based UI Adjustments
+            if (user && user.role !== "Admin") {
+                // Disable adding new part catalog for Technician
+                const btnAdd = document.getElementById("btn-add-part");
+                if (btnAdd) {
+                    btnAdd.disabled = true;
+                    btnAdd.title = "Only Administrators can add new parts to the catalog.";
+                    btnAdd.classList.replace("btn-grad-accent", "btn-dark-custom");
+                }
+                
+                // Hide price altering box for Technicians
+                const costGroup = document.getElementById("adjust-cost-group");
+                if (costGroup) {
+                    const costInput = document.getElementById("adjust-cost-input");
+                    costInput.readOnly = true;
+                }
+            }
+
+            renderInventory();
+        });
+
+        // RENDER INVENTORY TABLE
+        function renderInventory() {
+            const inventory = db.get("inventory") || [];
+            const tbody = document.getElementById("inventory-table-body");
+            const searchVal = document.getElementById("partSearchInput").value.trim().toLowerCase();
+            const catVal = document.getElementById("categoryFilter").value;
+            const user = getCurrentUser();
+
+            // Calculate Widgets
+            const totalQty = inventory.reduce((sum, item) => sum + parseInt(item.quantity), 0);
+            const lowStockCount = inventory.filter(item => item.quantity <= 4).length;
+            
+            // Unique categories
+            const cats = new Set(inventory.map(item => item.category));
+            document.getElementById("stat-total-categories").innerText = cats.size;
+            document.getElementById("stat-low-stock").innerText = lowStockCount;
+            document.getElementById("stat-total-quantity").innerText = totalQty;
+
+            // Apply Filters
+            let filtered = inventory;
+
+            // Category filter
+            if (catVal !== "All") {
+                filtered = filtered.filter(item => item.category === catVal);
+            }
+
+            // Search filter
+            if (searchVal) {
+                filtered = filtered.filter(item => 
+                    item.id.toLowerCase().includes(searchVal) ||
+                    item.name.toLowerCase().includes(searchVal) ||
+                    item.category.toLowerCase().includes(searchVal)
+                );
+            }
+
+            // Low Stock Tab Filter
+            if (currentStockFilter === "Low") {
+                filtered = filtered.filter(item => item.quantity <= 4);
+            }
+
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                document.getElementById("no-inventory-alert").classList.remove("d-none");
+                return;
+            }
+            document.getElementById("no-inventory-alert").classList.add("d-none");
+
+            filtered.forEach(item => {
+                let badgeClass = "stock-ok";
+                if (item.quantity === 0) badgeClass = "stock-out";
+                else if (item.quantity <= 4) badgeClass = "stock-low";
+
+                const isTech = user && user.role === "Technician";
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong class="text-info">${item.id}</strong></td>
+                        <td class="fw-semibold text-light">${item.name}</td>
+                        <td><span class="badge bg-dark border border-white-5 text-secondary">${item.category}</span></td>
+                        <td class="text-warning fw-bold">RM ${parseFloat(item.cost).toFixed(2)}</td>
+                        <td><strong class="text-white">${item.quantity} units</strong></td>
+                        <td><span class="stock-badge ${badgeClass}">${item.status}</span></td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <button class="btn btn-dark-custom btn-sm px-3 text-warning" onclick="openAdjustStock('${item.id}')" title="Adjust Stock Level">
+                                    <i class="fa-solid fa-sliders me-1"></i> Adjust
+                                </button>
+                                ${!isTech ? `
+                                <button class="btn btn-dark-custom btn-sm px-2 text-danger" onclick="deletePart('${item.id}')" title="Remove Item">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // FILTER TRIGGERS
+        function filterInventory() {
+            renderInventory();
+        }
+
+        function setStockFilter(level) {
+            currentStockFilter = level;
+            renderInventory();
+        }
+
+        // CREATE NEW PART (ADMIN ONLY)
+        function createPart(event) {
+            event.preventDefault();
+            const user = getCurrentUser();
+            if (user.role !== "Admin") {
+                alert("Only Administrators are permitted to register new spare parts.");
+                return;
+            }
+
+            const inventory = db.get("inventory") || [];
+
+            // Generate Part ID
+            let maxNum = 0;
+            inventory.forEach(item => {
+                const num = parseInt(item.id.split('-')[1]);
+                if (num > maxNum) maxNum = num;
+            });
+            const newId = `INV-${String(maxNum + 1).padStart(3, '0')}`;
+
+            const qty = parseInt(document.getElementById("partQty").value);
+            let status = "In Stock";
+            if (qty === 0) status = "Out of Stock";
+            else if (qty <= 4) status = "Low Stock";
+
+            const newPart = {
+                id: newId,
+                name: document.getElementById("partName").value.trim(),
+                category: document.getElementById("partCategory").value,
+                cost: parseFloat(document.getElementById("partCost").value),
+                quantity: qty,
+                status: status
+            };
+
+            inventory.push(newPart);
+            db.set("inventory", inventory);
+
+            // Log activity
+            logActivity(`New spare part '${newPart.name}' added to catalog with ${qty} units by Admin`);
+
+            // Reset & Close Modal
+            document.getElementById("newPartForm").reset();
+            const modalEl = document.getElementById('newPartModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            modal.hide();
+
+            renderInventory();
+        }
+
+        // OPEN STOCK ADJUSTMENT MODAL
+        function openAdjustStock(id) {
+            const inventory = db.get("inventory") || [];
+            const item = inventory.find(x => x.id === id);
+            if (!item) return;
+
+            document.getElementById("adjust-part-id").value = item.id;
+            document.getElementById("adjust-part-name").innerText = item.name;
+            document.getElementById("adjust-part-cat").innerText = `Category: ${item.category}`;
+            document.getElementById("adjust-qty-input").value = item.quantity;
+            document.getElementById("adjust-cost-input").value = item.cost;
+
+            // Populate Supplier Price comparison matrix
+            const baseCost = parseFloat(item.cost);
+            const matrixBody = document.getElementById("supplier-price-matrix-body");
+            if (matrixBody) {
+                matrixBody.innerHTML = `
+                    <tr>
+                        <td>Global Electronics Parts Corp.</td>
+                        <td class="text-end fw-bold">RM ${baseCost.toFixed(2)}</td>
+                        <td class="text-end text-success">2-3 Days</td>
+                    </tr>
+                    <tr>
+                        <td>DirectOEM Fix Supply (Bulk)</td>
+                        <td class="text-end fw-bold">RM ${(baseCost * 0.95).toFixed(2)}</td>
+                        <td class="text-end text-info">5-7 Days</td>
+                    </tr>
+                    <tr>
+                        <td>ExpressFix Wholesalers</td>
+                        <td class="text-end fw-bold">RM ${(baseCost * 1.12).toFixed(2)}</td>
+                        <td class="text-end text-warning">1 Day (Expedited)</td>
+                    </tr>
+                `;
+            }
+
+            // Price history trend fluctuation
+            const trendEl = document.getElementById("price-history-percentage");
+            if (trendEl) {
+                const oddId = parseInt(id.replace(/\D/g, '')) % 2 !== 0;
+                if (oddId) {
+                    trendEl.className = "text-danger fw-semibold";
+                    trendEl.innerText = "+2.4% (Upward Demand)";
+                } else {
+                    trendEl.className = "text-success fw-semibold";
+                    trendEl.innerText = "-4.2% (Volume Discount)";
+                }
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('adjustStockModal'));
+            modal.show();
+        }
+
+        // SAVE STOCK ADJUSTMENT
+        function saveStockAdjustment(event) {
+            event.preventDefault();
+            const id = document.getElementById("adjust-part-id").value;
+            const newQty = parseInt(document.getElementById("adjust-qty-input").value);
+            const user = getCurrentUser();
+
+            const inventory = db.get("inventory") || [];
+            const item = inventory.find(x => x.id === id);
+            if (!item) return;
+
+            const oldQty = item.quantity;
+            item.quantity = newQty;
+
+            // Recalculate status
+            if (newQty === 0) item.status = "Out of Stock";
+            else if (newQty <= 4) item.status = "Low Stock";
+            else item.status = "In Stock";
+
+            // Only Admin can adjust base unit cost
+            if (user && user.role === "Admin") {
+                item.cost = parseFloat(document.getElementById("adjust-cost-input").value);
+            }
+
+            db.set("inventory", inventory);
+
+            // Log activity audit
+            let userName = user ? user.name : "Technician";
+            logActivity(`Inventory item '${item.name}' stock level updated from ${oldQty} to ${newQty} units by ${userName}`);
+
+            // Close Modal & re-render
+            const modalEl = document.getElementById('adjustStockModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            modal.hide();
+
+            renderInventory();
+        }
+
+        // DELETE SPARE PART (ADMIN ONLY)
+        function deletePart(id) {
+            const user = getCurrentUser();
+            if (user.role !== "Admin") {
+                alert("Only Administrators are permitted to remove spare parts.");
+                return;
+            }
+
+            if (confirm(`Are you absolutely sure you want to remove item ${id} from catalog?`)) {
+                const inventory = db.get("inventory") || [];
+                const filtered = inventory.filter(item => item.id !== id);
+                db.set("inventory", filtered);
+
+                logActivity(`Spare part catalog item ${id} was deleted by Admin`);
+                renderInventory();
+            }
+        }
+
+        // Barcode Scanner simulation logic
+        let scannerTimeout = null;
+        let audioContext = null;
+
+        function openBarcodeScanner() {
+            const scanModal = new bootstrap.Modal(document.getElementById('barcodeModal'));
+            scanModal.show();
+
+            const laser = document.querySelector(".scanner-laser");
+            if (laser) {
+                laser.style.animation = "scan 2s linear infinite";
+            }
+        }
+
+        function stopBarcodeScanner() {
+            if (scannerTimeout) clearTimeout(scannerTimeout);
+        }
+
+        function triggerBarcodeDetect(partId) {
+            stopBarcodeScanner();
+
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(1000, audioContext.currentTime);
+                gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.start();
+                osc.stop(audioContext.currentTime + 0.15);
+            } catch (e) {
+                console.log("AudioContext blocked or not supported.");
+            }
+
+            const viewport = document.querySelector(".scanner-viewport");
+            if (viewport) {
+                viewport.style.backgroundColor = "rgba(46, 204, 113, 0.4)";
+                viewport.innerHTML = `
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 text-white">
+                        <i class="fa-solid fa-circle-check fs-1 mb-2 animate-bounce"></i>
+                        <span class="fw-bold">BARCODE DETECTED: ${partId}</span>
+                    </div>
+                `;
+            }
+
+            setTimeout(() => {
+                const bModalEl = document.getElementById('barcodeModal');
+                const bModal = bootstrap.Modal.getInstance(bModalEl);
+                if (bModal) bModal.hide();
+
+                // Restore viewport structure
+                if (viewport) {
+                    viewport.style.backgroundColor = "";
+                    viewport.innerHTML = `
+                        <div class="scanner-laser"></div>
+                        <div class="scanner-brackets"></div>
+                        <div class="d-flex flex-column align-items-center justify-content-center h-100 text-secondary">
+                            <i class="fa-solid fa-camera-retro fs-1 mb-2 animate-pulse"></i>
+                            <span class="small">Accessing camera interface...</span>
+                        </div>
+                    `;
+                }
+
+                // Open Adjust Stock Modal
+                openAdjustStock(partId);
+            }, 1000);
+        }
+    </script>
+
+    <!-- MODAL: BARCODE SCANNER OVERLAY -->
+    <div class="modal fade" id="barcodeModal" tabindex="-1" aria-labelledby="barcodeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal animate-fade-in">
+                <div class="modal-header glass-modal-header">
+                    <h5 class="modal-title fw-bold text-white" id="barcodeModalLabel">
+                        <i class="fa-solid fa-barcode text-info me-2"></i>Inventory Barcode Scanner
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="stopBarcodeScanner()"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="scanner-viewport mb-3">
+                        <div class="scanner-laser"></div>
+                        <div class="scanner-brackets"></div>
+                        <div class="d-flex flex-column align-items-center justify-content-center h-100 text-secondary">
+                            <i class="fa-solid fa-camera-retro fs-1 mb-2 animate-pulse"></i>
+                            <span class="small">Accessing camera interface...</span>
+                        </div>
+                    </div>
+                    <p class="text-secondary small mb-3">Hold a spare part's barcode tag inside the alignment guides. The system will scan, detect the Part ID, and prompt stock increment.</p>
+                    
+                    <div class="btn-group btn-group-sm w-100" role="group">
+                        <button type="button" class="btn btn-dark-custom" onclick="triggerBarcodeDetect('INV-001')">Simulate iPhone Screen Barcode</button>
+                        <button type="button" class="btn btn-dark-custom" onclick="triggerBarcodeDetect('INV-002')">Simulate Battery Barcode</button>
+                    </div>
+                </div>
+                <div class="modal-footer glass-modal-footer">
+                    <button type="button" class="btn btn-dark-custom" data-bs-dismiss="modal" onclick="stopBarcodeScanner()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

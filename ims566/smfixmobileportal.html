@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Repair Tracker - SMFixMobile Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+    <style>
+        /* Customer Stepper Styling overrides */
+        .stepper-container {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 40px 0;
+            padding: 0 10px;
+        }
+        .stepper-line {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 1;
+        }
+        .stepper-line-fill {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+            z-index: 2;
+            transition: width 0.5s ease-in-out;
+            width: 0%;
+        }
+        .step-node {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 80px;
+        }
+        .step-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .step-node.completed .step-icon {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #0f172a;
+            box-shadow: 0 0 15px rgba(52, 211, 153, 0.4);
+        }
+        .step-node.active .step-icon {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+            animation: pulse-active 2s infinite;
+        }
+        .step-label {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #64748b;
+            transition: color 0.4s ease;
+        }
+        .step-node.completed .step-label {
+            color: var(--accent-color);
+        }
+        .step-node.active .step-label {
+            color: #fff;
+        }
+        
+        @keyframes pulse-active {
+            0% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+            }
+        }
+        
+        /* Mobile adjustment for stepper */
+        @media (max-width: 576px) {
+            .stepper-container {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 25px;
+                padding-left: 30px;
+            }
+            .stepper-line {
+                top: 0;
+                bottom: 0;
+                left: 55px;
+                width: 4px;
+                height: 100%;
+            }
+            .stepper-line-fill {
+                top: 0;
+                left: 55px;
+                width: 4px;
+                height: 0%;
+            }
+            .step-node {
+                flex-direction: row;
+                text-align: left;
+                width: 100%;
+                gap: 15px;
+            }
+            .step-label {
+                margin-top: 0;
+            }
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100 py-4">
+
+    <!-- Public Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom mb-5">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fa-solid fa-screwdriver-wrench me-2"></i>SMFixMobile Customer Portal
+            </a>
+            <div class="ms-auto">
+                <a href="index.html" class="btn btn-dark-custom btn-sm py-2 px-3 text-secondary">
+                    <i class="fa-solid fa-lock me-1"></i> Staff Login
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Core Tracking Wrapper -->
+    <div id="app-wrapper" class="container my-auto">
+        <div class="row justify-content-center">
+            <div class="col-md-9 col-lg-8">
+                <!-- Headline info -->
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold text-white mb-2">Track Your Repair Process</h2>
+                    <p class="text-secondary mb-0">Enter the unique Ticket ID printed on your receipt to view real-time diagnosis logs and status updates.</p>
+                </div>
+
+                <!-- Query Search Card -->
+                <div class="glass-card p-4 mb-4">
+                    <form onsubmit="handleTrack(event)">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-sm-8 col-md-9">
+                                <div class="search-wrapper">
+                                    <i class="fa-solid fa-receipt"></i>
+                                    <input type="text" id="trackIdInput" class="form-control form-control-custom" placeholder="e.g. TKT-1002" required>
+                                </div>
+                            </div>
+                            <div class="col-sm-4 col-md-3">
+                                <button type="submit" class="btn btn-grad-primary w-100 py-3">
+                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Track Repair
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Error Notification -->
+                <div id="track-error-alert" class="alert alert-danger d-none py-3 px-4 mb-4" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation fs-5"></i>
+                        <span class="fw-semibold" id="error-message-text">Ticket ID not found. Please review the ID and re-enter.</span>
+                    </div>
+                </div>
+
+                <!-- Device Information & Progress Stepper Card (Initially Hidden) -->
+                <div id="track-result-card" class="glass-card p-4 p-md-5 d-none">
+                    
+                    <!-- Gadget Profile Header -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 border-bottom border-white-5" style="border-bottom: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div>
+                            <span class="text-secondary small uppercase fw-bold" id="customer-lbl">DEVICE MODEL / TYPE</span>
+                            <h3 class="text-info fw-bold mb-1" id="device-model-txt">Apple MacBook Pro 16</h3>
+                            <span class="badge bg-dark border border-white-5 text-secondary" id="device-cat-badge">Laptop</span>
+                        </div>
+                        <div class="text-md-end mt-3 mt-md-0">
+                            <span class="text-secondary small uppercase fw-bold d-block">Estimated Cost</span>
+                            <span class="text-warning fw-bold fs-3" id="device-cost-txt">RM 250.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Visual Progress Stepper -->
+                    <div class="stepper-container">
+                        <div class="stepper-line"></div>
+                        <div class="stepper-line-fill" id="stepper-progress-fill"></div>
+
+                        <!-- Step 1: Pending -->
+                        <div class="step-node" id="step-node-pending">
+                            <div class="step-icon" title="Ticket registered & in queue"><i class="fa-solid fa-receipt"></i></div>
+                            <div class="step-label">Received</div>
+                        </div>
+                        <!-- Step 2: Diagnosing -->
+                        <div class="step-node" id="step-node-diagnosing">
+                            <div class="step-icon" title="Under technical diagnosis"><i class="fa-solid fa-screwdriver"></i></div>
+                            <div class="step-label">Diagnosing</div>
+                        </div>
+                        <!-- Step 3: In Progress -->
+                        <div class="step-node" id="step-node-progress">
+                            <div class="step-icon" title="Repair parts being installed"><i class="fa-solid fa-toolbox"></i></div>
+                            <div class="step-label">Repairing</div>
+                        </div>
+                        <!-- Step 4: Ready -->
+                        <div class="step-node" id="step-node-ready">
+                            <div class="step-icon" title="Passed quality check & ready"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="step-label">Ready</div>
+                        </div>
+                        <!-- Step 5: Picked Up -->
+                        <div class="step-node" id="step-node-picked">
+                            <div class="step-icon" title="Collected by customer"><i class="fa-solid fa-handshake"></i></div>
+                            <div class="step-label">Collected</div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnostic Update Logs -->
+                    <div class="p-3 bg-dark bg-opacity-50 border border-white-5 rounded mt-4" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-info">
+                            <i class="fa-solid fa-file-invoice"></i>
+                            <span class="fw-semibold small uppercase">Technician Notes & Progress Updates</span>
+                        </div>
+                        <p class="text-light mb-0" id="tech-notes-txt" style="white-space: pre-wrap; font-size: 0.95rem;">Loading notes...</p>
+                    </div>
+
+                    <!-- Footer Info inside tracker -->
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top border-white-5" style="border-top: 1px solid rgba(255,255,255,0.04) !important; font-size: 0.8rem;">
+                        <span class="text-secondary">Logged Date: <strong class="text-light" id="logged-date-txt">2026-06-01</strong></span>
+                        <span class="text-secondary">Ticket ID: <strong class="text-info" id="ticket-id-txt">TKT-1002</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Standard Course Footer -->
+    <footer class="footer-custom mt-5">
+        <div class="container text-center text-secondary small py-2">
+            <p class="mb-1">&copy; 2026 SMFixMobile. IMS566 Advanced Web Design - Individual Assignment Prototype.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- State Logic -->
+    <script src="js/app.js"></script>
+    <script>
+        // Check URL parameters in case of pre-populated tracking query
+        document.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const queryId = urlParams.get('id');
+            if (queryId) {
+                document.getElementById("trackIdInput").value = queryId;
+                performTracking(queryId);
+            }
+        });
+
+        // HANDLE TRACK FORM SUBMIT
+        function handleTrack(event) {
+            event.preventDefault();
+            const id = document.getElementById("trackIdInput").value.trim().toUpperCase();
+            
+            // Rewrite URL for shareability
+            const newUrl = window.location.pathname + '?id=' + encodeURIComponent(id);
+            window.history.replaceState({}, document.title, newUrl);
+            
+            performTracking(id);
+        }
+
+        // PERFORM TICKET QUERY LOGIC
+        function performTracking(id) {
+            const tickets = db.get("tickets") || [];
+            const t = tickets.find(x => x.id === id);
+            
+            const errAlert = document.getElementById("track-error-alert");
+            const resultCard = document.getElementById("track-result-card");
+            
+            if (!t) {
+                // Show Error
+                errAlert.classList.remove("d-none");
+                resultCard.classList.add("d-none");
+                document.getElementById("error-message-text").innerText = `Ticket ID "${id}" was not found. Please review the ID and search again.`;
+                return;
+            }
+
+            // Hide Error & Populate Card
+            errAlert.classList.add("d-none");
+            resultCard.classList.remove("d-none");
+            
+            // Mask Customer Name for privacy
+            const maskedCustName = maskName(t.customer);
+            document.getElementById("customer-lbl").innerText = `CUSTOMER: ${maskedCustName} | DEVICE MODEL`;
+            
+            document.getElementById("device-model-txt").innerText = t.device;
+            document.getElementById("device-cat-badge").innerText = t.category || "Other";
+            document.getElementById("device-cost-txt").innerText = `RM ${parseFloat(t.cost).toFixed(2)}`;
+            document.getElementById("tech-notes-txt").innerText = t.notes || "Diagnostics logged. Queueing for technician inspection.";
+            document.getElementById("logged-date-txt").innerText = t.date;
+            document.getElementById("ticket-id-txt").innerText = t.id;
+
+            // STEPPER PROGRESS HIGHLIGHT SYSTEM
+            highlightStepper(t.status);
+        }
+
+        // Stepper highlight state helper
+        function highlightStepper(status) {
+            const steps = ["Pending", "Diagnosing", "In Progress", "Ready", "Picked Up"];
+            const nodes = {
+                "Pending": document.getElementById("step-node-pending"),
+                "Diagnosing": document.getElementById("step-node-diagnosing"),
+                "In Progress": document.getElementById("step-node-progress"),
+                "Ready": document.getElementById("step-node-ready"),
+                "Picked Up": document.getElementById("step-node-picked")
+            };
+
+            // Reset classes
+            Object.values(nodes).forEach(node => {
+                if (node) {
+                    node.classList.remove("completed", "active");
+                }
+            });
+
+            const activeIndex = steps.indexOf(status);
+            if (activeIndex === -1) return;
+
+            // Fill line percentage
+            const progressFill = document.getElementById("stepper-progress-fill");
+            if (progressFill) {
+                // Calculation on desktop layout percentage line
+                let pct = (activeIndex / (steps.length - 1)) * 100;
+                progressFill.style.width = `${pct}%`;
+                
+                // For mobile responsive height line
+                if (window.innerWidth <= 576) {
+                    progressFill.style.height = `${pct}%`;
+                    progressFill.style.width = "4px";
+                }
+            }
+
+            // Set node states
+            for (let i = 0; i < steps.length; i++) {
+                const sName = steps[i];
+                const node = nodes[sName];
+                if (!node) continue;
+                
+                if (i < activeIndex) {
+                    node.classList.add("completed");
+                    // Change icon to checkmark for completed steps
+                    node.querySelector(".step-icon").innerHTML = `<i class="fa-solid fa-check"></i>`;
+                } else if (i === activeIndex) {
+                    node.classList.add("active");
+                    // Restore original icon representation
+                    node.querySelector(".step-icon").innerHTML = getStepIconHtml(sName);
+                } else {
+                    // Restore original icon representation
+                    node.querySelector(".step-icon").innerHTML = getStepIconHtml(sName);
+                }
+            }
+        }
+
+        // Fetch icon markup for step
+        function getStepIconHtml(status) {
+            switch(status) {
+                case "Pending": return `<i class="fa-solid fa-receipt"></i>`;
+                case "Diagnosing": return `<i class="fa-solid fa-screwdriver"></i>`;
+                case "In Progress": return `<i class="fa-solid fa-toolbox"></i>`;
+                case "Ready": return `<i class="fa-solid fa-circle-check"></i>`;
+                case "Picked Up": return `<i class="fa-solid fa-handshake"></i>`;
+                default: return ``;
+            }
+        }
+
+        // Mask customer name for privacy (e.g. Sarah Connor -> S**** C****)
+        function maskName(name) {
+            if (!name) return "Client";
+            const parts = name.split(" ");
+            const maskedParts = parts.map(part => {
+                if (part.length <= 1) return part;
+                return part[0] + "*".repeat(part.length - 1);
+            });
+            return maskedParts.join(" ");
+        }
+
+        // Stepper redraw handling on screen resizing
+        window.addEventListener('resize', () => {
+            const resultCard = document.getElementById("track-result-card");
+            if (!resultCard.classList.contains("d-none")) {
+                const ticketId = document.getElementById("ticket-id-txt").innerText;
+                const tickets = db.get("tickets") || [];
+                const t = tickets.find(x => x.id === ticketId);
+                if (t) {
+                    highlightStepper(t.status);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SMFixMobile Gadget Repair Tracking Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- Navbar injected here by app.js -->
+    
+    <!-- Core Application Wrapper -->
+    <div id="app-wrapper" class="container my-3">
+        <!-- Dashboard Header & Welcome -->
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-8">
+                <h2 class="fw-bold mb-1"><span class="text-secondary fw-normal">Overview /</span> System Dashboard</h2>
+                <p class="text-secondary mb-0" id="welcome-message">Loading dashboard session details...</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="tickets.html?action=new" class="btn btn-grad-primary me-2">
+                    <i class="fa-solid fa-plus me-1"></i> New Repair Ticket
+                </a>
+                <a href="inventory.html" class="btn btn-dark-custom">
+                    <i class="fa-solid fa-boxes-stacked me-1"></i> Stock Check
+                </a>
+            </div>
+        </div>
+
+        <!-- KPI Metrics Row -->
+        <div class="row g-4 mb-4">
+            <!-- Total Repairs -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="glass-card metric-card purple p-4 d-flex align-items-center justify-content-between" onclick="window.location.href='tickets.html'" style="cursor: pointer;" title="View all repair tickets">
+                    <div>
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Total Repairs</div>
+                        <h2 class="fw-bold mb-0 text-white" id="stat-total-repairs">0</h2>
+                    </div>
+                    <div class="metric-icon-wrapper">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </div>
+                </div>
+            </div>
+            <!-- In Progress / Active Repairs -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="glass-card metric-card blue p-4 d-flex align-items-center justify-content-between" onclick="window.location.href='tickets.html?filter=Active'" style="cursor: pointer;" title="View active diagnoses & repairs">
+                    <div>
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Active Repairs</div>
+                        <h2 class="fw-bold mb-0 text-white" id="stat-active-repairs">0</h2>
+                    </div>
+                    <div class="metric-icon-wrapper">
+                        <i class="fa-solid fa-spinner"></i>
+                    </div>
+                </div>
+            </div>
+            <!-- Devices Ready -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="glass-card metric-card success p-4 d-flex align-items-center justify-content-between" onclick="window.location.href='tickets.html?filter=Ready'" style="cursor: pointer;" title="View devices ready for pickup">
+                    <div>
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Ready for Pick Up</div>
+                        <h2 class="fw-bold mb-0 text-white" id="stat-ready-repairs">0</h2>
+                    </div>
+                    <div class="metric-icon-wrapper">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+            </div>
+            <!-- Revenue -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="glass-card metric-card warning p-4 d-flex align-items-center justify-content-between" onclick="showEarningsModal()" style="cursor: pointer;" title="View detailed earnings summary">
+                    <div>
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Total Earnings</div>
+                        <h2 class="fw-bold mb-0 text-white" id="stat-total-earnings">RM 0.00</h2>
+                    </div>
+                    <div class="metric-icon-wrapper">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Visualization Charts Grid -->
+        <div class="row g-4 mb-4">
+            <!-- Chart 1: Repair Status Distribution -->
+            <div class="col-lg-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0 text-white"><i class="fa-solid fa-chart-pie me-2 text-primary"></i>Repair Status Share</h5>
+                        <span class="badge bg-dark border border-white-10 text-secondary">Realtime</span>
+                    </div>
+                    <div class="chart-container" style="position: relative; height:300px; width:100%">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Chart 2: Revenue by Device Category -->
+            <div class="col-lg-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <h5 class="fw-bold mb-0 text-white" id="chart2-title"><i class="fa-solid fa-chart-column me-2 text-info"></i>Revenue by Category</h5>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Dashboard chart toggles">
+                            <button type="button" class="btn btn-dark-custom active" id="btn-chart-rev" onclick="toggleDashboardChart('revenue')">Category Revenue</button>
+                            <button type="button" class="btn btn-dark-custom" id="btn-chart-lead" onclick="toggleDashboardChart('leaderboard')">Technicians</button>
+                            <button type="button" class="btn btn-dark-custom" id="btn-chart-heat" onclick="toggleDashboardChart('heatmap')">Peak Hours</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" style="position: relative; height:300px; width:100%">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lower Panel Grid: Recent Activity & Low Stock Alerts -->
+        <div class="row g-4">
+            <!-- Activity Stream -->
+            <div class="col-lg-7">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-4 text-white"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>System Activities Log</h5>
+                    <div class="activity-feed" id="activity-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Quick Alerts and Predictive Card -->
+            <div class="col-lg-5 d-flex flex-column gap-4">
+                <!-- Predictive Restock Alert (AI Component) -->
+                <div class="glass-card predictive-restock-card p-4" id="predictive-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="ai-badge"><i class="fa-solid fa-robot me-1"></i>AI Predictive Alert</span>
+                        <span class="text-secondary small">Inventory Velocity</span>
+                    </div>
+                    <h6 class="text-white fw-bold mb-2" id="predictive-title">Restock Warning: iPhone 13 LCD screens</h6>
+                    <p class="text-secondary small mb-3" id="predictive-text">Based on current monthly velocity, your stock of <strong>iPhone 13 LCD Assembly (INV-001)</strong> will run out in <strong>4 days</strong>. Auto-generate a Purchase Order (PO) to avoid repair bottlenecks.</p>
+                    <button class="btn btn-grad-accent btn-sm w-100 py-2" id="btn-auto-po" onclick="openPredictivePO()">
+                        <i class="fa-solid fa-file-invoice me-1"></i> Auto-Generate Supplier PO
+                    </button>
+                </div>
+
+                <div class="glass-card p-4 flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0 text-white"><i class="fa-solid fa-triangle-exclamation me-2 text-warning"></i>Critical Stock Alerts</h5>
+                        <a href="inventory.html" class="small text-decoration-none text-info">View All Inventory</a>
+                    </div>
+                    <div class="list-group list-group-flush" id="stock-alerts-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- ChartJS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- App Logic -->
+    <script src="js/app.js"></script>
+    <script>
+        // Check if user is logged in
+        checkAuth();
+        
+        // Inject layout templates
+        injectLayout("dashboard");
+
+        let categoryChartInstance = null;
+        let globalTickets = [];
+        let currentPredictiveItem = null;
+
+        // Load statistics, elements & charts
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = getCurrentUser();
+            const tickets = db.get("tickets") || [];
+            const inventory = db.get("inventory") || [];
+            const activities = db.get("activities") || [];
+
+            globalTickets = tickets;
+
+            // Set welcome message
+            if (user) {
+                document.getElementById("welcome-message").innerText = `Welcome back, ${user.name}! Here is the latest diagnostic, repair tracking, and analytics status for today.`;
+            }
+
+            // --- Compute KPI Summary Data ---
+            const totalRepairs = tickets.length;
+            const activeRepairs = tickets.filter(t => t.status === "In Progress" || t.status === "Diagnosing" || t.status === "Pending").length;
+            const readyRepairs = tickets.filter(t => t.status === "Ready").length;
+            const totalEarnings = tickets.reduce((sum, t) => sum + parseFloat(t.cost || 0), 0);
+
+            // Set KPI Text
+            document.getElementById("stat-total-repairs").innerText = totalRepairs;
+            document.getElementById("stat-active-repairs").innerText = activeRepairs;
+            document.getElementById("stat-ready-repairs").innerText = readyRepairs;
+            document.getElementById("stat-total-earnings").innerText = `RM ${totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            // --- Render Chart 1: Repair Status Distribution ---
+            const statusCounts = {
+                "Pending": 0,
+                "Diagnosing": 0,
+                "In Progress": 0,
+                "Ready": 0,
+                "Picked Up": 0
+            };
+            tickets.forEach(t => {
+                if (statusCounts.hasOwnProperty(t.status)) {
+                    statusCounts[t.status]++;
+                }
+            });
+
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: [
+                            '#fbbf24', // Pending
+                            '#c084fc', // Diagnosing
+                            '#60a5fa', // In Progress
+                            '#34d399', // Ready
+                            '#cbd5e1'  // Picked Up
+                        ],
+                        borderColor: '#1e293b',
+                        borderWidth: 2,
+                        hoverOffset: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#94a3b8',
+                                font: {
+                                    family: 'Outfit',
+                                    size: 12
+                                },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- Render Chart 2: Revenue by Device Category ---
+            const categoryRevenue = {};
+            tickets.forEach(t => {
+                const category = t.category || "Other";
+                categoryRevenue[category] = (categoryRevenue[category] || 0) + parseFloat(t.cost || 0);
+            });
+
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChartInstance = new Chart(categoryCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(categoryRevenue),
+                    datasets: [{
+                        label: 'Earnings (RM)',
+                        data: Object.values(categoryRevenue),
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1.5,
+                        borderRadius: 8,
+                        hoverBackgroundColor: 'rgba(6, 182, 212, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { family: 'Outfit' }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { family: 'Outfit' }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- Populate Activities list ---
+            const activityContainer = document.getElementById("activity-list");
+            if (activities.length === 0) {
+                activityContainer.innerHTML = `<div class="text-muted text-center py-3">No recent logs recorded.</div>`;
+            } else {
+                activityContainer.innerHTML = activities.slice(0, 4).map(act => `
+                    <div class="d-flex mb-3 align-items-start pb-3 border-bottom border-white-5" style="border-bottom: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="bg-dark rounded-circle p-2 d-flex align-items-center justify-content-center text-primary border border-secondary-subtle" style="width: 38px; height: 38px; flex-shrink: 0;">
+                            <i class="fa-solid fa-info-circle" style="font-size:0.9rem;"></i>
+                        </div>
+                        <div class="ms-3">
+                            <p class="mb-0 text-light fw-medium" style="font-size:0.9rem;">${act.text}</p>
+                            <span class="text-secondary small" style="font-size:0.75rem;"><i class="fa-solid fa-clock me-1"></i>${act.time}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // --- Populate Critical Stock Alerts ---
+            const stockAlertContainer = document.getElementById("stock-alerts-list");
+            const lowStockItems = inventory.filter(item => item.quantity <= 4);
+
+            if (lowStockItems.length === 0) {
+                stockAlertContainer.innerHTML = `
+                    <div class="text-center py-4 text-success">
+                        <i class="fa-solid fa-circle-check fs-2 mb-2"></i>
+                        <p class="mb-0 fw-semibold">All spare parts are fully stocked!</p>
+                    </div>`;
+            } else {
+                stockAlertContainer.innerHTML = lowStockItems.map(item => {
+                    let badgeClass = "stock-low";
+                    let textClass = "text-warning";
+                    if (item.quantity === 0) {
+                        badgeClass = "stock-out";
+                        textClass = "text-danger";
+                    }
+                    return `
+                        <div class="d-flex align-items-center justify-content-between p-3 mb-2 rounded bg-dark border border-white-5" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                            <div>
+                                <h6 class="mb-1 text-light fw-semibold" style="font-size: 0.9rem;">${item.name}</h6>
+                                <span class="text-secondary small" style="font-size: 0.75rem;">Category: ${item.category}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge ${badgeClass} mb-1">${item.quantity} Left</span>
+                                <div class="small fw-bold ${textClass}" style="font-size:0.75rem;">
+                                    ${item.quantity === 0 ? 'RESTOCK NOW' : 'LOW STOCK'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // --- Update AI Predictive Alert dynamically based on real lowest stock item ---
+            const sortedInventory = [...inventory].sort((a, b) => a.quantity - b.quantity);
+            const targetItem = sortedInventory[0] || { id: "INV-001", name: "iPhone 13 LCD Assembly", quantity: 8, cost: 110.00 };
+            currentPredictiveItem = targetItem;
+
+            const predictiveCard = document.getElementById("predictive-card");
+            if (predictiveCard) {
+                const qty = targetItem.quantity;
+                const velocityPerDay = 2; // Simulated velocity
+                const daysLeft = Math.floor(qty / velocityPerDay);
+                
+                const predTitle = document.getElementById("predictive-title");
+                const predText = document.getElementById("predictive-text");
+                const btnAutoPO = document.getElementById("btn-auto-po");
+                
+                if (predTitle) {
+                    predTitle.innerText = `Restock Warning: ${targetItem.name}`;
+                }
+                
+                if (qty === 0) {
+                    predictiveCard.style.border = "1px solid rgba(239, 68, 68, 0.4)";
+                    predText.innerHTML = `CRITICAL: Your stock of <strong>${targetItem.name} (${targetItem.id})</strong> is completely <strong>Out of Stock</strong>! Auto-generate a Purchase Order (PO) immediately to resolve repair backlogs.`;
+                    btnAutoPO.className = "btn btn-danger btn-sm w-100 py-2";
+                    btnAutoPO.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Auto-Generate Emergency PO`;
+                } else if (qty <= 4) {
+                    predictiveCard.style.border = "1px solid rgba(245, 158, 11, 0.4)";
+                    predText.innerHTML = `Based on current monthly velocity, your stock of <strong>${targetItem.name} (${targetItem.id})</strong> is critically low (<strong>${qty} left</strong>) and will run out in <strong>${daysLeft} days</strong>. Auto-generate a Purchase Order (PO) to avoid repair bottlenecks.`;
+                    btnAutoPO.className = "btn btn-warning text-dark btn-sm w-100 py-2";
+                    btnAutoPO.innerHTML = `<i class="fa-solid fa-file-invoice me-1"></i> Auto-Generate Supplier PO`;
+                } else {
+                    predictiveCard.style.border = "1px solid rgba(16, 185, 129, 0.2)";
+                    predText.innerHTML = `Stock levels are currently healthy (<strong>${qty} units</strong>, approx. <strong>${daysLeft} days</strong> of supply remaining based on velocity). Click below to auto-generate a routine supplier PO for <strong>${targetItem.name}</strong>.`;
+                    btnAutoPO.className = "btn btn-grad-accent btn-sm w-100 py-2";
+                    btnAutoPO.innerHTML = `<i class="fa-solid fa-file-invoice me-1"></i> Auto-Generate Routine PO`;
+                }
+            }
+        });
+
+        // --- Earnings Details Modal Logic ---
+        function showEarningsModal() {
+            const tickets = db.get("tickets") || [];
+            const categoryRevenue = {};
+            let total = 0;
+            
+            tickets.forEach(t => {
+                const cat = t.category || "Other";
+                const cost = parseFloat(t.cost || 0);
+                categoryRevenue[cat] = (categoryRevenue[cat] || 0) + cost;
+                total += cost;
+            });
+            
+            const listContainer = document.getElementById("earnings-modal-list");
+            listContainer.innerHTML = "";
+            
+            Object.keys(categoryRevenue).sort().forEach(cat => {
+                const rev = categoryRevenue[cat];
+                const pct = total > 0 ? (rev / total * 100).toFixed(0) : 0;
+                listContainer.innerHTML += `
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <div>
+                            <span class="text-light fw-medium small">${cat}</span>
+                            <span class="text-secondary small ms-2" style="font-size: 0.7rem;">(${pct}%)</span>
+                        </div>
+                        <span class="text-white fw-bold small">RM ${rev.toFixed(2)}</span>
+                    </div>
+                    <div class="progress mb-3 bg-dark border border-white-5" style="height: 6px; border: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: ${pct}%;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById("earnings-modal-total").innerText = `RM ${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            
+            const modal = new bootstrap.Modal(document.getElementById('earningsModal'));
+            modal.show();
+        }
+        // --- Dynamic Visualization Charts Toggle ---
+        function toggleDashboardChart(type) {
+            document.getElementById("btn-chart-rev").classList.remove("active");
+            document.getElementById("btn-chart-lead").classList.remove("active");
+            document.getElementById("btn-chart-heat").classList.remove("active");
+            
+            if (type === 'revenue') {
+                document.getElementById("btn-chart-rev").classList.add("active");
+                document.getElementById("chart2-title").innerHTML = `<i class="fa-solid fa-chart-column me-2 text-info"></i>Category Revenue`;
+            } else if (type === 'leaderboard') {
+                document.getElementById("btn-chart-lead").classList.add("active");
+                document.getElementById("chart2-title").innerHTML = `<i class="fa-solid fa-trophy me-2 text-warning"></i>Technician Leaderboard`;
+            } else if (type === 'heatmap') {
+                document.getElementById("btn-chart-heat").classList.add("active");
+                document.getElementById("chart2-title").innerHTML = `<i class="fa-solid fa-fire me-2 text-danger"></i>Peak Intake Hours`;
+            }
+
+            if (categoryChartInstance) {
+                categoryChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            
+            if (type === 'revenue') {
+                const categoryRevenue = {};
+                globalTickets.forEach(t => {
+                    const category = t.category || "Other";
+                    categoryRevenue[category] = (categoryRevenue[category] || 0) + parseFloat(t.cost || 0);
+                });
+
+                categoryChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(categoryRevenue),
+                        datasets: [{
+                            label: 'Earnings (RM)',
+                            data: Object.values(categoryRevenue),
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1.5,
+                            borderRadius: 8,
+                            hoverBackgroundColor: 'rgba(6, 182, 212, 0.8)'
+                        }]
+                    },
+                    options: getChartOptions()
+                });
+            } else if (type === 'leaderboard') {
+                const techRevenue = {};
+                globalTickets.forEach(t => {
+                    const tech = t.assignedTo || "Unassigned";
+                    techRevenue[tech] = (techRevenue[tech] || 0) + parseFloat(t.cost || 0);
+                });
+
+                categoryChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(techRevenue),
+                        datasets: [{
+                            label: 'Revenue (RM)',
+                            data: Object.values(techRevenue),
+                            backgroundColor: 'rgba(139, 92, 246, 0.7)',
+                            borderColor: '#8b5cf6',
+                            borderWidth: 1.5,
+                            borderRadius: 8,
+                            hoverBackgroundColor: 'rgba(6, 182, 212, 0.8)'
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { family: 'Outfit' } } },
+                            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { family: 'Outfit' } } }
+                        }
+                    }
+                });
+            } else if (type === 'heatmap') {
+                const hours = ["9:00 AM", "11:00 AM", "1:00 PM", "3:00 PM", "5:00 PM", "7:00 PM"];
+                const intakes = [3, 8, 14, 7, 19, 4];
+
+                categoryChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: hours,
+                        datasets: [{
+                            label: 'Devices Intake',
+                            data: intakes,
+                            backgroundColor: 'rgba(6, 182, 212, 0.15)',
+                            borderColor: '#06b6d4',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#8b5cf6',
+                            pointBorderColor: '#fff',
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: getChartOptions()
+                });
+            }
+        }
+
+        function getChartOptions() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { family: 'Outfit' } } },
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { family: 'Outfit' } } }
+                }
+            };
+        }
+
+        // --- Predictive Restock PO Logic ---
+        function openPredictivePO() {
+            if (!currentPredictiveItem) return;
+            const poNum = `PO-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+            document.getElementById("po-number").innerText = poNum;
+            document.getElementById("po-item-name").innerText = `${currentPredictiveItem.name} (${currentPredictiveItem.id})`;
+            document.getElementById("po-unit-cost").innerText = `RM ${parseFloat(currentPredictiveItem.cost).toFixed(2)}`;
+            document.getElementById("po-qty").value = "10";
+            updatePOTotal();
+            const poModal = new bootstrap.Modal(document.getElementById('poModal'));
+            poModal.show();
+        }
+
+        function updatePOTotal() {
+            if (!currentPredictiveItem) return;
+            const qty = parseInt(document.getElementById("po-qty").value || 0);
+            const total = qty * parseFloat(currentPredictiveItem.cost);
+            document.getElementById("po-total").innerText = `RM ${total.toFixed(2)}`;
+        }
+
+        function approvePO() {
+            if (!currentPredictiveItem) return;
+            const qty = parseInt(document.getElementById("po-qty").value || 0);
+            const poNum = document.getElementById("po-number").innerText;
+            if (qty <= 0) {
+                alert("Please specify a valid quantity.");
+                return;
+            }
+
+            const inventory = db.get("inventory") || [];
+            const item = inventory.find(i => i.id === currentPredictiveItem.id);
+            if (item) {
+                item.quantity += qty;
+                
+                // Recalculate status
+                if (item.quantity === 0) item.status = "Out of Stock";
+                else if (item.quantity <= 4) item.status = "Low Stock";
+                else item.status = "In Stock";
+                
+                db.set("inventory", inventory);
+                
+                logActivity(`Supplier Purchase Order ${poNum} approved: Restocked ${qty} units of ${item.name}.`);
+                
+                // Hide predictive alert card smoothly
+                const predCard = document.getElementById("predictive-card");
+                if (predCard) {
+                    predCard.style.transition = "opacity 0.5s ease";
+                    predCard.style.opacity = "0.4";
+                    document.getElementById("btn-auto-po").disabled = true;
+                    document.getElementById("btn-auto-po").innerText = "PO Dispatched & Restocked";
+                }
+                
+                // Close Modal
+                bootstrap.Modal.getInstance(document.getElementById('poModal')).hide();
+                
+                // Show standard alert
+                alert(`PO ${poNum} successfully sent! Stock updated.`);
+                window.location.reload();
+            }
+        }
+    </script>
+
+    <!-- MODAL: AUTO PO GENERATOR -->
+    <div class="modal fade" id="poModal" tabindex="-1" aria-labelledby="poModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal">
+                <div class="modal-header glass-modal-header">
+                    <h5 class="modal-title fw-bold text-white" id="poModalLabel">
+                        <i class="fa-solid fa-file-signature text-info me-2"></i>Generate Supplier Purchase Order
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="p-3 bg-dark bg-opacity-50 border border-white-5 rounded mb-4 text-center" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="text-muted small uppercase fw-bold mb-1">Generated PO Number</div>
+                        <h5 class="text-info fw-bold mb-0" id="po-number">PO-2026-9801</h5>
+                    </div>
+                    <div class="mb-3">
+                        <span class="text-secondary small uppercase fw-bold d-block mb-1">Supplier / Vendor</span>
+                        <p class="text-white mb-0 fw-semibold">Global Electronics Parts Supplier Corp.</p>
+                    </div>
+                    <div class="mb-3">
+                        <span class="text-secondary small uppercase fw-bold d-block mb-1">Item to Purchase</span>
+                        <p class="text-white mb-0" id="po-item-name">iPhone 13 LCD Assembly (INV-001)</p>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <span class="text-secondary small uppercase fw-bold d-block mb-1">Order Quantity</span>
+                            <input type="number" class="form-control form-control-custom py-2" id="po-qty" value="10" min="1" oninput="updatePOTotal()">
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary small uppercase fw-bold d-block mb-1">Unit Price</span>
+                            <p class="text-white mb-0 fw-semibold mt-2" id="po-unit-cost">RM 110.00</p>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-dark bg-opacity-75 border border-white-5 rounded mb-1" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-secondary fw-semibold">Total Estimated Amount:</span>
+                            <span class="text-warning fw-bold fs-5" id="po-total">RM 1,100.00</span>
+                        </div>
+                    </div>
+                    <span class="text-muted" style="font-size: 0.7rem;">Approving this PO will immediately issue restock supply logs and increment inventory levels by the quantity ordered.</span>
+                </div>
+                <div class="modal-footer glass-modal-footer">
+                    <button type="button" class="btn btn-dark-custom" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-grad-primary" onclick="approvePO()">Approve & Send PO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EARNINGS BREAKDOWN -->
+    <div class="modal fade" id="earningsModal" tabindex="-1" aria-labelledby="earningsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal">
+                <div class="modal-header glass-modal-header">
+                    <h5 class="modal-title fw-bold text-white" id="earningsModalLabel">
+                        <i class="fa-solid fa-chart-line text-warning me-2"></i>Earnings Financial Summary
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <h6 class="text-secondary fw-semibold small mb-3">Earnings by Category</h6>
+                    <div id="earnings-modal-list" class="mb-4">
+                        <!-- Loaded dynamically -->
+                    </div>
+                    <div class="p-3 bg-dark bg-opacity-50 border border-white-5 rounded" style="border: 1px solid rgba(255,255,255,0.04) !important;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-secondary fw-semibold">Total Revenue:</span>
+                            <span class="text-warning fw-bold fs-5" id="earnings-modal-total">RM 0.00</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer glass-modal-footer">
+                    <button type="button" class="btn btn-dark-custom" data-bs-dismiss="modal">Close Summary</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
